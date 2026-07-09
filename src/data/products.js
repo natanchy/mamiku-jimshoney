@@ -17,7 +17,7 @@ export const products = [
     rating: 4.9,
     reviews: 214,
     badge: 'Promo',
-    description: 'Tas tote elegan dengan bahan canvas premium, cocok untuk aktivitas sehari-hari maupun acara santai.',
+    description: 'Tas tote elegan dengan bahan canvas premium yang lembut dan tahan lama. Desain minimalis yang cocok untuk aktivitas sehari-hari maupun acara santai bersama teman.',
     colors: [
       { name: 'Camel', hex: '#c8a06e' },
       { name: 'Black', hex: '#1a1a1a' },
@@ -39,7 +39,7 @@ export const products = [
     rating: 4.8,
     reviews: 187,
     badge: 'New Arrival',
-    description: 'Sling bag minimalis dengan tali yang bisa disesuaikan, desain modern untuk tampilan kasual.',
+    description: 'Sling bag minimalis modern dengan tali adjustable yang ergonomis dan nyaman di bahu. Ringan dan praktis, sempurna untuk menemani gaya hidup aktif Anda sehari-hari.',
     colors: [
       { name: 'White', hex: '#ffffff' },
       { name: 'Cream', hex: '#fff0e1' },
@@ -63,7 +63,7 @@ export const products = [
     rating: 4.7,
     reviews: 163,
     badge: 'Promo',
-    description: 'Tas tote besar dengan kompartemen terorganisir, ideal untuk kerja dan belanja.',
+    description: 'Tas tote berkapasitas besar dengan kompartemen terorganisir yang memudahkan Anda menyimpan laptop, dokumen, dan kebutuhan belanja. Material premium yang tetap tampak profesional sepanjang hari.',
     colors: [
       { name: 'Green', hex: '#009d1faf' },
       { name: 'White', hex: '#ffffffff' },
@@ -85,7 +85,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Best Seller',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag trendi dengan tali serut yang memudahkan akses dan menjaga barang tetap aman. Desain modis yang cocok dipadukan dengan berbagai outfit casual maupun semi-formal.',
     colors: [
       { name: 'Pink', hex: '#ff78a3ff' },
       { name: 'Brown', hex: '#6d523cff' },
@@ -108,7 +108,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Best Seller',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag stylish yang menghadirkan kesan kasual namun tetap chic dan berkelas. Pilihan warnanya yang timeless membuatnya mudah dipadukan dengan berbagai pilihan busana sehari-hari.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -127,7 +127,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Best Seller',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag dengan desain simpel elegan yang memancarkan keanggunan tanpa terkesan berlebihan. Pilihan sempurna bagi wanita modern yang menghargai keindahan dalam kesederhanaan.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -146,7 +146,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Best Seller',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag multifungsi yang kekinian, hadir dengan ruang penyimpanan yang terorganisir untuk menyimpan semua kebutuhan harian Anda. Tampilan trendy yang cocok untuk berbagai kesempatan.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -165,7 +165,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Promo',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag kompak yang pas untuk daily use, muat semua keperluan esensial tanpa terasa berat. Desain mungil yang menggemaskan namun tetap fungsional untuk menemani hari-hari sibuk Anda.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -184,7 +184,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Promo',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag feminin dengan siluet yang anggun dan elegan. Hadir dalam tampilan yang fresh dan memesona, cocok untuk melengkapi outfit harian Anda dengan sentuhan gaya yang khas.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -203,7 +203,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Promo',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Bucket bag dengan karakter yang kuat dan penuh pesona, cocok untuk wanita yang percaya diri. Desain stylish yang mampu menjadi statement piece dalam setiap penampilan Anda.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],
@@ -222,7 +222,7 @@ export const products = [
     rating: 4.8,
     reviews: 201,
     badge: 'Promo',
-    description: 'Bucket bag stylish dengan drawstring closure, tampil trendi dan fungsional.',
+    description: 'Mini bag mungil yang menggemaskan dengan kapasitas yang lebih besar dari tampilannya. Pilihan sempurna untuk acara santai, hang out, atau sekedar jalan-jalan ringan bersama teman.',
     colors: [
       { name: 'Black', hex: '#1c1c1c' }
     ],

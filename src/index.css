@@ -40,6 +40,7 @@
 
 /* ── Reusable Utility Classes ─────────────────────────────────────────────── */
 @layer utilities {
+
   /* Sembunyikan scrollbar horizontal pada tab kategori di mobile */
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -50,49 +51,91 @@
     display: none;
   }
 
-  /* Animasi fade-in untuk cart drawer */
+  /* ── Animasi cart drawer slide-in ── */
   .animate-slide-in-right {
     animation: slideInRight 0.3s ease-out;
   }
 
   @keyframes slideInRight {
-    from {
-      transform: translateX(100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
   }
 
-  /* Animasi fade-in */
+  /* ── Animasi modal backdrop & scale ── */
   .animate-fade-in {
     animation: fadeIn 0.2s ease-out;
   }
 
-  /* Animasi scale-in */
   .animate-scale-in {
-    animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
 
   @keyframes scaleIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     Hero Section — Staggered Fade-Up
+     Setiap elemen hero masuk dari bawah secara berurutan.
+     Easing "expo out" memberi kesan natural & premium, tidak bouncy/alay.
+  ───────────────────────────────────────────────────────────────────────── */
+  @keyframes fadeUp {
     from {
-      transform: scale(0.95);
       opacity: 0;
+      transform: translateY(20px);
     }
     to {
-      transform: scale(1);
       opacity: 1;
+      transform: translateY(0);
     }
+  }
+
+  /* Badge "Authorized Reseller" */
+  .animate-hero-1 {
+    opacity: 0;
+    animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+  }
+  /* Judul H1 */
+  .animate-hero-2 {
+    opacity: 0;
+    animation: fadeUp 0.60s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+  }
+  /* Subjudul / deskripsi */
+  .animate-hero-3 {
+    opacity: 0;
+    animation: fadeUp 0.60s cubic-bezier(0.22, 1, 0.36, 1) 0.30s forwards;
+  }
+  /* Trust badges row */
+  .animate-hero-4 {
+    opacity: 0;
+    animation: fadeUp 0.60s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+  }
+
+  /* ─────────────────────────────────────────────────────────────────────────
+     Product Cards — Staggered Entrance
+     Setiap kartu muncul dengan delay berbeda (diatur via `animationDelay`
+     inline style di JSX). Kombinasi fade + scale ringan (0.97→1) terasa
+     seperti "konten tiba", bukan animasi berlebihan.
+  ───────────────────────────────────────────────────────────────────────── */
+  @keyframes cardEnter {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .animate-card {
+    opacity: 0;
+    animation: cardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }

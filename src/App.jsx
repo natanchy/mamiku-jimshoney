@@ -214,8 +214,8 @@ function ProductCard({ product, onAddToCart, onOpenQuickView }) {
         {/* Rating */}
         <StarRating rating={product.rating} reviews={product.reviews} compact />
 
-        {/* Deskripsi – tersembunyi di mobile agar rapi */}
-        <p className="hidden sm:block text-[10px] text-gray-500 leading-relaxed line-clamp-2 flex-1">
+        {/* Deskripsi singkat – 1 baris, klik produk untuk lihat selengkapnya */}
+        <p className="text-[10px] text-gray-400 truncate">
           {product.description}
         </p>
 
@@ -231,14 +231,21 @@ function ProductCard({ product, onAddToCart, onOpenQuickView }) {
           )}
         </div>
 
-        {/* Tombol Pilih Warna */}
+        {/* Tombol CTA tunggal */}
         <button
-          id={`select-color-btn-${product.id}`}
-          onClick={() => onOpenQuickView(product)}
-          className="mt-1 flex items-center justify-center gap-1 sm:gap-1.5 bg-pink-600 hover:bg-pink-700 active:scale-95 text-white text-[10px] sm:text-xs font-semibold py-1.5 sm:py-2 rounded-lg sm:rounded-xl transition-all duration-200 shadow hover:shadow-md w-full"
+          id={`add-to-cart-btn-${product.id}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (product.colors.length === 1) {
+              onAddToCart(product, product.colors[0].name);
+            } else {
+              onOpenQuickView(product);
+            }
+          }}
+          className="mt-1.5 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 hover:scale-[1.02] active:scale-95 text-white text-[10px] sm:text-xs font-bold py-2.5 rounded-lg sm:rounded-xl transition-all duration-200 shadow-sm hover:shadow-md w-full min-h-[44px]"
         >
-          <Palette className="w-3.5 h-3.5" />
-          <span>Pilih Warna</span>
+          <ShoppingCart className="w-3.5 h-3.5" />
+          <span>{product.colors.length === 1 ? 'Tambah ke Keranjang' : 'Pilih Warna & Tambah'}</span>
         </button>
       </div>
     </article>
@@ -292,6 +299,7 @@ function Pagination({ currentPage, totalPages, onPrev, onNext }) {
 export default function App() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("default");
   const [currentPage, setCurrentPage] = useState(1);
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -346,10 +354,10 @@ export default function App() {
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   };
 
-  // Filter & search produk
+  // Filter & search & sort produk
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return ALL_PRODUCTS.filter((p) => {
+    let result = ALL_PRODUCTS.filter((p) => {
       const matchCat = activeCategory === "all" || p.category === activeCategory;
       const matchSearch =
         !q ||
@@ -357,7 +365,11 @@ export default function App() {
         p.description.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [activeCategory, searchQuery]);
+    if (sortBy === "cheapest") result = [...result].sort((a, b) => a.price - b.price);
+    else if (sortBy === "expensive") result = [...result].sort((a, b) => b.price - a.price);
+    else if (sortBy === "popular") result = [...result].sort((a, b) => b.reviews - a.reviews);
+    return result;
+  }, [activeCategory, searchQuery, sortBy]);
 
   // Paginasi
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
@@ -382,14 +394,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-rose-50 font-sans">
 
-      {/* ── TOP BANNER: Authorized Reseller ──────────────────────────────── */}
-      <div className="bg-pink-600 text-white text-center py-2 px-4">
-        <p className="text-[11px] sm:text-xs font-semibold tracking-wide flex items-center justify-center gap-2 flex-wrap">
-          <BadgeCheck className="w-3.5 h-3.5 flex-shrink-0" />
-          Authorized Reseller Jims Honey — 100% Original Guarantee &amp; Garansi Fisik
-          <BadgeCheck className="w-3.5 h-3.5 flex-shrink-0" />
-        </p>
-      </div>
+
 
       {/* ── NAVBAR ────────────────────────────────────────────────────────── */}
       <header className="bg-white/80 backdrop-blur-sm sticky top-0 z-40 border-b border-pink-100 shadow-sm">
@@ -459,22 +464,22 @@ export default function App() {
       {/* ── HERO SECTION ──────────────────────────────────────────────────── */}
       <section className="bg-gradient-to-br from-pink-50 via-rose-50 to-fuchsia-50 border-b border-pink-100">
         <div className="max-w-6xl mx-auto px-4 py-10 sm:py-16 text-center">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-600 bg-pink-100 px-3 py-1 rounded-full mb-4">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-600 bg-pink-100 px-3 py-1 rounded-full mb-4 animate-hero-1">
             <BadgeCheck className="w-3.5 h-3.5" /> Authorized Reseller Resmi
           </span>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-800 leading-tight mb-3">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-800 leading-tight mb-3 animate-hero-2">
             Mamiku{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-rose-400">
               JimsHoney
             </span>
           </h1>
-          <p className="text-sm sm:text-base text-gray-500 max-w-xl mx-auto mb-6 leading-relaxed">
+          <p className="text-sm sm:text-base text-gray-500 max-w-xl mx-auto mb-6 leading-relaxed animate-hero-3">
             Dapatkan koleksi <strong>tas, dompet, dan jam tangan</strong> JimsHoney original
             100% resmi. Harga terbaik, pengiriman cepat, garansi fisik.
           </p>
 
           {/* Trust Badges */}
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 animate-hero-4">
             {[
               { icon: ShieldCheck, text: "100% Original" },
               { icon: Truck, text: "Gratis Ongkir Min. 250rb" },
@@ -483,7 +488,7 @@ export default function App() {
             ].map(({ icon: Icon, text }) => (
               <div
                 key={text}
-                className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 bg-white/70 backdrop-blur px-3 py-1.5 rounded-xl border border-pink-100 shadow-sm"
+                className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 bg-white/70 backdrop-blur px-3 py-1.5 rounded-xl border border-pink-100 shadow-sm hover:shadow-md hover:bg-white transition-all duration-300"
               >
                 <Icon className="w-3.5 h-3.5 text-pink-500 flex-shrink-0" />
                 {text}
@@ -496,8 +501,8 @@ export default function App() {
       {/* ── MAIN KATALOG ──────────────────────────────────────────────────── */}
       <main className="max-w-6xl mx-auto px-4 py-8">
 
-        {/* Search + Filter Baris */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        {/* Search + Sort Baris */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
           {/* Search bar */}
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-pink-400 pointer-events-none" />
@@ -511,13 +516,33 @@ export default function App() {
             />
           </div>
 
-          {/* Info jumlah produk */}
-          <div className="flex items-center gap-1.5 text-xs text-gray-500 bg-white border border-pink-100 px-3 py-2.5 rounded-xl shadow-sm flex-shrink-0">
-            <Package className="w-3.5 h-3.5 text-pink-400" />
-            <span>
-              <strong className="text-pink-600">{filteredProducts.length}</strong> produk ditemukan
-            </span>
+          {/* Sort Dropdown */}
+          <div className="relative flex-shrink-0">
+            <select
+              id="sort-dropdown"
+              value={sortBy}
+              onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}
+              className="appearance-none w-full sm:w-auto pl-3 pr-9 py-2.5 text-xs sm:text-sm rounded-xl border border-pink-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-400 text-gray-600 font-medium cursor-pointer"
+            >
+              <option value="default">Urutkan: Default</option>
+              <option value="cheapest">Termurah</option>
+              <option value="expensive">Termahal</option>
+              <option value="popular">Terlaris</option>
+            </select>
+            <ChevronRight className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-pink-400 pointer-events-none rotate-90" />
           </div>
+        </div>
+
+        {/* Info jumlah produk */}
+        <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-6">
+          <Package className="w-3.5 h-3.5 text-pink-400" />
+          <span>
+            Menampilkan{" "}
+            <strong className="text-pink-600">{filteredProducts.length}</strong>
+            {" "}dari{" "}
+            <strong className="text-gray-600">{ALL_PRODUCTS.length}</strong>
+            {" "}produk
+          </span>
         </div>
 
         {/* Tab Kategori */}
@@ -561,8 +586,8 @@ export default function App() {
             role="list"
             aria-label="Daftar produk"
           >
-            {pagedProducts.map((product) => (
-              <div key={product.id} role="listitem">
+            {pagedProducts.map((product, index) => (
+              <div key={product.id} role="listitem" className="animate-card" style={{ animationDelay: `${index * 60}ms` }}>
                 <ProductCard
                   product={product}
                   onAddToCart={addToCart}
