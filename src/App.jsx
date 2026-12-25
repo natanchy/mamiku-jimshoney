@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   ShoppingBag,
   Wallet,
@@ -27,18 +27,192 @@ import {
   Palette,
   Hourglass,
 } from "lucide-react";
-import { products as ALL_PRODUCTS } from "./data/products";
+import { products as FALLBACK_PRODUCTS } from "./data/products";
+import { supabase, isSupabaseConfigured } from "./lib/supabase";
 
-// ─── DATA PRODUK ──────────────────────────────────────────────────────────────
-const WHATSAPP_NUMBER = "6282330313865";
+// ─── KONFIGURASI DEFAULT ──────────────────────────────────────────────────────
+const DEFAULT_WHATSAPP_NUMBER = "6282330313865";
+const DEFAULT_STORE_SETTINGS = {
+  storeName: "Mamiku JimsHoney",
+  whatsappNumber: DEFAULT_WHATSAPP_NUMBER,
+  whatsappDisplay: "+62 823-3031-3865",
+  tagline: "Authorized Reseller Resmi",
+  bannerText:
+    "Dapatkan koleksi tas, dompet, dan jam tangan JimsHoney original 100% resmi. Harga terbaik, pengiriman cepat, garansi fisik.",
+  instagram: "@mamiku.jimshoney",
+  instagramUrl: "https://instagram.com/mamiku.jimshoney",
+  location: "Indonesia — Pengiriman ke seluruh wilayah",
+};
 const PRODUCTS_PER_PAGE = 8;
 
-const CATEGORIES = [
+const COLOR_HEX_MAP = {
+  camel: "#c8a06e",
+  black: "#1a1a1a",
+  white: "#ffffff",
+  cream: "#fff0e1",
+  khaki: "#d4b6a0",
+  "dark khaki": "#8b6f4e",
+  mocca: "#b79771",
+  brown: "#6d523c",
+  "dark brown": "#3d2b1f",
+  "brown white": "#ff8d41",
+  "brown leather": "#8b6f4e",
+  tan: "#c4956a",
+  pink: "#ff78a3",
+  green: "#4c5c47",
+  gold: "#c8a06e",
+  "gold mesh": "#d4a96a",
+  "rose gold": "#e8c5b0",
+  silver: "#c0c0c0",
+  beige: "#f5e6d3",
+  bronze: "#a67c52",
+  ivory: "#f0d5c5",
+  charcoal: "#2c2c2c",
+};
+
+const CATEGORY_VISUALS = {
+  tas: { emoji: "👜", bg: "from-rose-100 to-pink-50" },
+  dompet: { emoji: "👛", bg: "from-amber-100 to-rose-50" },
+  jam: { emoji: "⌚", bg: "from-yellow-100 to-rose-50" },
+};
+
+const guessColorHex = (namaWarna) => {
+  const key = String(namaWarna ?? "").trim().toLowerCase();
+  return COLOR_HEX_MAP[key] ?? "#d4a96a";
+};
+
+const DEFAULT_CATEGORIES = [
   { id: "all", label: "Semua", icon: Grid3X3 },
   { id: "tas", label: "Tas", icon: ShoppingBag },
   { id: "dompet", label: "Dompet", icon: Wallet },
   { id: "jam", label: "Jam Tangan", icon: Watch },
 ];
+
+const normalizeIcon = (slug) => {
+  if (slug === "tas") return ShoppingBag;
+  if (slug === "dompet") return Wallet;
+  if (slug === "jam") return Watch;
+  return Package;
+};
+
+const normalizePhone = (raw) => {
+  if (!raw) return DEFAULT_WHATSAPP_NUMBER;
+  const digits = String(raw).replace(/\D/g, "");
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  return digits || DEFAULT_WHATSAPP_NUMBER;
+};
+
+const extractInstagramHandle = (url) => {
+  if (!url) return DEFAULT_STORE_SETTINGS.instagram;
+  const clean = String(url).trim().replace(/\/+$/, "");
+  if (clean.startsWith("@")) return clean;
+  const match = clean.match(/instagram\.com\/([^/?#]+)/i);
+  return match ? `@${match[1]}` : clean;
+};
+
+const mapCategoryRows = (rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return DEFAULT_CATEGORIES;
+  const mapped = rows.map((row) => {
+    const id = String(row.slug ?? row.id_kategori).toLowerCase();
+    return {
+      id,
+      dbId: row.id_kategori,
+      label: row.nama_kategori ?? id,
+      icon: normalizeIcon(id),
+    };
+  });
+  const hasAll = mapped.some((c) => c.id === "all");
+  return hasAll ? mapped : [{ id: "all", label: "Semua", icon: Grid3X3 }, ...mapped];
+};
+
+const mapProductRows = (barangRows, varianRows = [], kategoriRows = []) => {
+  if (!Array.isArray(barangRows) || barangRows.length === 0) return FALLBACK_PRODUCTS;
+
+  const kategoriById = new Map();
+  if (Array.isArray(kategoriRows)) {
+    kategoriRows.forEach((k) => {
+      const slug = String(k.slug ?? k.nama_kategori ?? k.id_kategori).toLowerCase();
+      kategoriById.set(k.id_kategori, slug);
+    });
+  }
+
+  const varianByKdBrg = new Map();
+  if (Array.isArray(varianRows)) {
+    varianRows.forEach((v) => {
+      const key = v.kd_brg;
+      if (!key) return;
+      const list = varianByKdBrg.get(key) || [];
+      list.push({
+        id: v.id_varian,
+        name: v.nama_warna ?? "Default",
+        hex: guessColorHex(v.nama_warna),
+        stock: Number(v.stok ?? 0),
+        imageUrl: v.gambar ?? null,
+      });
+      varianByKdBrg.set(key, list);
+    });
+  }
+
+  return barangRows
+    .filter((b) => b.is_aktif !== false)
+    .map((b) => {
+      const category = String(kategoriById.get(b.id_kategori) ?? "tas").toLowerCase();
+      const visual = CATEGORY_VISUALS[category] ?? CATEGORY_VISUALS.tas;
+      const variants = varianByKdBrg.get(b.kd_brg) ?? [];
+      const basePrice = Number(b.harga ?? 0);
+      const promoPrice = b.harga_promo != null ? Number(b.harga_promo) : null;
+      const hasPromo = promoPrice != null && promoPrice > 0 && promoPrice < basePrice;
+
+      const status =
+        b.status_stok === "preorder"
+          ? "po"
+          : b.status_stok === "habis"
+            ? "habis"
+            : "ready";
+
+      const totalStock = variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+
+      return {
+        id: b.kd_brg,
+        name: b.nama_brg ?? "Produk JimsHoney",
+        category,
+        price: hasPromo ? promoPrice : basePrice,
+        originalPrice: hasPromo ? basePrice : null,
+        rating: 4.8,
+        reviews: 0,
+        badge: hasPromo ? "Promo" : "",
+        description: b.deskripsi ?? "",
+        colors:
+          variants.length > 0
+            ? variants
+            : [{ name: "Default", hex: "#1c1c1c", stock: 0, imageUrl: null }],
+        emoji: visual.emoji,
+        bg: visual.bg,
+        status,
+        tags: [],
+        stock: totalStock,
+        imageUrl: b.gambar_utama ?? null,
+      };
+    });
+};
+
+const mapStoreSettings = (rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return DEFAULT_STORE_SETTINGS;
+  const row = rows.find((r) => Number(r.id) === 1) ?? rows[0];
+  const rawWa = row.no_wa_admin ?? DEFAULT_WHATSAPP_NUMBER;
+  const igUrl = row.instagram_url ?? DEFAULT_STORE_SETTINGS.instagramUrl;
+
+  return {
+    storeName: row.nama_toko ?? DEFAULT_STORE_SETTINGS.storeName,
+    whatsappNumber: normalizePhone(rawWa),
+    whatsappDisplay: rawWa,
+    tagline: row.tagline ?? DEFAULT_STORE_SETTINGS.tagline,
+    bannerText: row.teks_banner ?? DEFAULT_STORE_SETTINGS.bannerText,
+    instagram: extractInstagramHandle(igUrl),
+    instagramUrl: igUrl,
+    location: DEFAULT_STORE_SETTINGS.location,
+  };
+};
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 const formatRupiah = (num) =>
@@ -53,9 +227,9 @@ const getDiscount = (price, original) => {
   return Math.round(((original - price) / original) * 100);
 };
 
-const makeWALink = (name, price) => {
+const makeWALink = (name, price, waNumber = DEFAULT_WHATSAPP_NUMBER) => {
   const msg = `Halo Kak Admin Mamiku JimsHoney! Saya tertarik untuk memesan produk original *${name}* seharga *${formatRupiah(price)}*. Apakah saat ini ready?`;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
 };
 
 const getProductSpecs = (product) => {
@@ -84,6 +258,28 @@ const getProductSpecs = (product) => {
 
 /** Ilustrasi placeholder produk berbasis emoji + gradient */
 function ProductIllustration({ product }) {
+  if (product.imageUrl) {
+    return (
+      <div className={`w-full aspect-[4/3] bg-gradient-to-br ${product.bg} relative overflow-hidden`}>
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+        <div className="absolute bottom-2 right-2 flex gap-1">
+          {product.colors.map((c, i) => (
+            <span
+              key={i}
+              className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border border-white/60 shadow"
+              style={{ backgroundColor: c.hex }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`w-full aspect-[4/3] bg-gradient-to-br ${product.bg} flex flex-col items-center justify-center relative overflow-hidden`}
@@ -184,6 +380,10 @@ function ProductCard({ product, onAddToCart, onOpenQuickView }) {
               <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
             </span>
             Ready
+          </span>
+        ) : product.status === "habis" ? (
+          <span className="absolute top-[34px] right-2 bg-gray-100 text-gray-600 border border-gray-300 text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-1 backdrop-blur-sm bg-white/80">
+            Habis
           </span>
         ) : (
           <span className="absolute top-[34px] right-2 bg-amber-50 text-amber-700 border border-amber-200 text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-sm flex items-center gap-1 backdrop-blur-sm bg-white/70">
@@ -297,6 +497,11 @@ function Pagination({ currentPage, totalPages, onPrev, onNext }) {
 
 // ─── KOMPONEN UTAMA ───────────────────────────────────────────────────────────
 export default function App() {
+  const [products, setProducts] = useState(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE_SETTINGS);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(isSupabaseConfigured);
+
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("default");
@@ -308,6 +513,52 @@ export default function App() {
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [activeProduct, setActiveProduct] = useState(null);
   const [selectedColor, setSelectedColor] = useState("");
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setIsLoadingProducts(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadStoreData = async () => {
+      try {
+        const [kategoriRes, barangRes, varianRes, pengaturanRes] = await Promise.all([
+          supabase.from("kategori").select("*"),
+          supabase.from("barang").select("*").order('kd_brg', { ascending: true }),
+          supabase.from("varian_barang").select("*"),
+          supabase.from("pengaturan_toko").select("*"),
+        ]);
+
+        if (!isMounted) return;
+
+        if (!kategoriRes.error && kategoriRes.data?.length > 0) {
+          setCategories(mapCategoryRows(kategoriRes.data));
+        }
+
+        if (!barangRes.error && barangRes.data?.length > 0) {
+          const varianData = !varianRes.error ? varianRes.data : [];
+          const kategoriData = !kategoriRes.error ? kategoriRes.data : [];
+          setProducts(mapProductRows(barangRes.data, varianData, kategoriData));
+        }
+
+        if (!pengaturanRes.error && pengaturanRes.data?.length > 0) {
+          setStoreSettings(mapStoreSettings(pengaturanRes.data));
+        }
+      } catch (err) {
+        console.warn("Gagal memuat data Supabase, menggunakan data fallback lokal:", err);
+      } finally {
+        if (isMounted) setIsLoadingProducts(false);
+      }
+    };
+
+    loadStoreData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const addToCart = (product, colorName) => {
     const colorToUse = colorName || product.colors[0].name;
@@ -351,13 +602,13 @@ export default function App() {
       .join("\n");
     const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const msg = `Halo Admin Mamiku JimsHoney!\nSaya tertarik untuk memesan produk berikut:\n\n${cartItemsText}\n\n*Total Belanja:* *${formatRupiah(totalPrice)}*\n\nApakah saat ini ready?`;
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    return `https://wa.me/${storeSettings.whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 
   // Filter & search & sort produk
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    let result = ALL_PRODUCTS.filter((p) => {
+    let result = products.filter((p) => {
       const matchCat = activeCategory === "all" || p.category === activeCategory;
       const matchSearch =
         !q ||
@@ -369,7 +620,7 @@ export default function App() {
     else if (sortBy === "expensive") result = [...result].sort((a, b) => b.price - a.price);
     else if (sortBy === "popular") result = [...result].sort((a, b) => b.reviews - a.reviews);
     return result;
-  }, [activeCategory, searchQuery, sortBy]);
+  }, [products, activeCategory, searchQuery, sortBy]);
 
   // Paginasi
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
@@ -447,7 +698,7 @@ export default function App() {
 
             {/* Kontak WA */}
             <a
-              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              href={`https://wa.me/${storeSettings.whatsappNumber}`}
               target="_blank"
               rel="noopener noreferrer"
               id="navbar-wa-btn"
@@ -465,7 +716,7 @@ export default function App() {
       <section className="bg-gradient-to-br from-pink-50 via-rose-50 to-fuchsia-50 border-b border-pink-100">
         <div className="max-w-6xl mx-auto px-4 py-10 sm:py-16 text-center">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-600 bg-pink-100 px-3 py-1 rounded-full mb-4 animate-hero-1">
-            <BadgeCheck className="w-3.5 h-3.5" /> Authorized Reseller Resmi
+            <BadgeCheck className="w-3.5 h-3.5" /> {storeSettings.tagline}
           </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-800 leading-tight mb-3 animate-hero-2">
             Mamiku{" "}
@@ -474,8 +725,7 @@ export default function App() {
             </span>
           </h1>
           <p className="text-sm sm:text-base text-gray-500 max-w-xl mx-auto mb-6 leading-relaxed animate-hero-3">
-            Dapatkan koleksi <strong>tas, dompet, dan jam tangan</strong> JimsHoney original
-            100% resmi. Harga terbaik, pengiriman cepat, garansi fisik.
+            {storeSettings.bannerText}
           </p>
 
           {/* Trust Badges */}
@@ -540,8 +790,11 @@ export default function App() {
             Menampilkan{" "}
             <strong className="text-pink-600">{filteredProducts.length}</strong>
             {" "}dari{" "}
-            <strong className="text-gray-600">{ALL_PRODUCTS.length}</strong>
+            <strong className="text-gray-600">{products.length}</strong>
             {" "}produk
+            {isLoadingProducts && (
+              <span className="ml-2 text-pink-400 animate-pulse">Memuat katalog...</span>
+            )}
           </span>
         </div>
 
@@ -551,7 +804,7 @@ export default function App() {
           role="tablist"
           aria-label="Filter kategori produk"
         >
-          {CATEGORIES.map(({ id, label, icon: Icon }) => (
+          {categories.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               id={`tab-${id}`}
@@ -587,7 +840,7 @@ export default function App() {
             aria-label="Daftar produk"
           >
             {pagedProducts.map((product, index) => (
-              <div key={product.id} role="listitem" className="animate-card" style={{ animationDelay: `${index * 60}ms` }}>
+              <div key={`${product.id}-${index}`} role="listitem" className="animate-card" style={{ animationDelay: `${index * 60}ms` }}>
                 <ProductCard
                   product={product}
                   onAddToCart={addToCart}
@@ -725,21 +978,28 @@ export default function App() {
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-pink-400 flex-shrink-0" />
                 <a
-                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                  href={`https://wa.me/${storeSettings.whatsappNumber}`}
                   className="hover:text-pink-400 transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  +62 823-3031-3865
+                  {storeSettings.whatsappDisplay}
                 </a>
               </li>
               <li className="flex items-center gap-2">
                 <Instagram className="w-3.5 h-3.5 text-pink-400 flex-shrink-0" />
-                <span>@mamiku.jimshoney</span>
+                <a
+                  href={storeSettings.instagramUrl}
+                  className="hover:text-pink-400 transition-colors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {storeSettings.instagram}
+                </a>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-pink-400 flex-shrink-0 mt-0.5" />
-                <span>Indonesia — Pengiriman ke seluruh wilayah</span>
+                <span>{storeSettings.location}</span>
               </li>
             </ul>
           </div>
@@ -974,6 +1234,10 @@ export default function App() {
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
                     <span>Ready Stock di Toko (Bisa dikirim/diambil hari ini!)</span>
+                  </div>
+                ) : activeProduct.status === "habis" ? (
+                  <div className="mb-4 bg-gray-50 border border-gray-200 text-gray-700 rounded-xl p-3 text-[11px] sm:text-xs font-semibold flex items-center gap-2 shadow-sm">
+                    <span>Stok sementara habis — silakan hubungi admin untuk info restock.</span>
                   </div>
                 ) : (
                   <div className="mb-4 bg-amber-50 border border-amber-150 text-amber-800 rounded-xl p-3 text-[11px] sm:text-xs font-semibold flex items-center gap-2 shadow-sm">
