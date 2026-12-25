@@ -256,13 +256,15 @@ const getProductSpecs = (product) => {
 
 // ─── SUB-KOMPONEN ─────────────────────────────────────────────────────────────
 
-/** Ilustrasi placeholder produk berbasis emoji + gradient */
 function ProductIllustration({ product }) {
-  if (product.imageUrl) {
+  const displayImg =
+    product.imageUrl || product.colors.find((c) => c.imageUrl)?.imageUrl;
+
+  if (displayImg) {
     return (
       <div className={`w-full aspect-[4/3] bg-gradient-to-br ${product.bg} relative overflow-hidden`}>
         <img
-          src={product.imageUrl}
+          src={displayImg}
           alt={product.name}
           className="w-full h-full object-cover"
           loading="lazy"
@@ -1168,27 +1170,42 @@ export default function App() {
             </button>
 
             {/* Left Panel: Image/Illustration (md:col-span-5) */}
-            <div className={`relative md:col-span-5 bg-gradient-to-br ${activeProduct.bg} flex flex-col items-center justify-center p-8 overflow-hidden min-h-[220px] md:min-h-full`}>
-              {/* Lingkaran dekorasi */}
-              <div className="absolute top-4 right-4 w-24 h-24 bg-white/30 rounded-full blur-2xl" />
-              <div className="absolute bottom-4 left-4 w-20 h-20 bg-white/20 rounded-full blur-xl" />
+            {(() => {
+              const activeColorObj = activeProduct.colors.find((c) => c.name === selectedColor);
+              const modalImg =
+                activeColorObj?.imageUrl ||
+                activeProduct.imageUrl ||
+                activeProduct.colors.find((c) => c.imageUrl)?.imageUrl;
 
-              {/* Large Emoji */}
-              <span className="text-7xl md:text-8xl select-none drop-shadow-md transform hover:scale-110 transition-transform duration-300">
-                {activeProduct.emoji}
-              </span>
+              return (
+                <div className={`relative md:col-span-5 bg-gradient-to-br ${activeProduct.bg} flex flex-col items-center justify-center ${modalImg ? "p-0" : "p-8"} overflow-hidden min-h-[220px] md:min-h-full`}>
+                  {modalImg ? (
+                    <img
+                      src={modalImg}
+                      alt={`${activeProduct.name} - ${selectedColor}`}
+                      className="w-full h-full object-cover min-h-[260px]"
+                    />
+                  ) : (
+                    <>
+                      <div className="absolute top-4 right-4 w-24 h-24 bg-white/30 rounded-full blur-2xl" />
+                      <div className="absolute bottom-4 left-4 w-20 h-20 bg-white/20 rounded-full blur-xl" />
+                      <span className="text-7xl md:text-8xl select-none drop-shadow-md transform hover:scale-110 transition-transform duration-300">
+                        {activeProduct.emoji}
+                      </span>
+                      <p className="mt-4 text-[10px] font-bold text-pink-500/80 tracking-widest uppercase bg-white/85 px-3 py-1 rounded-full shadow-sm">
+                        Mamiku JimsHoney
+                      </p>
+                    </>
+                  )}
 
-              <p className="mt-4 text-[10px] font-bold text-pink-500/80 tracking-widest uppercase bg-white/85 px-3 py-1 rounded-full shadow-sm">
-                Mamiku JimsHoney
-              </p>
-
-              {/* Badge */}
-              {activeProduct.badge && (
-                <span className="absolute top-4 left-4 bg-pink-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md">
-                  {activeProduct.badge}
-                </span>
-              )}
-            </div>
+                  {activeProduct.badge && (
+                    <span className="absolute top-4 left-4 bg-pink-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md">
+                      {activeProduct.badge}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Right Panel: Content (md:col-span-7) */}
             <div className="md:col-span-7 p-6 md:p-8 flex flex-col justify-between overflow-y-auto max-h-[55vh] md:max-h-[85vh]">
