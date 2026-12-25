@@ -152,11 +152,14 @@ export default function AdminPage() {
     const [variants, setVariants] = useState([]);
     const [loadingData, setLoadingData] = useState(false);
 
-    // Filter & tampilan
+    // Filter & tampilan (otomatis grid/kartu di layar HP)
     const [search, setSearch] = useState("");
     const [filterKategori, setFilterKategori] = useState("all");
     const [filterStatus, setFilterStatus] = useState("all");
-    const [viewMode, setViewMode] = useState("table"); // "table" | "grid"
+    const [viewMode, setViewMode] = useState(() =>
+        typeof window !== "undefined" && window.innerWidth < 768 ? "grid" : "table"
+    );
+    const [modalTab, setModalTab] = useState("detail"); // "detail" | "varian"
 
     const [store, setStore] = useState({
         id: 1,
@@ -239,6 +242,7 @@ export default function AdminPage() {
 
     const openAdd = () => {
         setIsEdit(false);
+        setModalTab("detail");
         setForm({
             ...emptyForm,
             kd_brg: getNextKdBrg(products),
@@ -248,8 +252,9 @@ export default function AdminPage() {
         setShowModal(true);
     };
 
-    const openEdit = (item) => {
+    const openEdit = (item, initialTab = "detail") => {
         setIsEdit(true);
+        setModalTab(initialTab);
         setForm({
             kd_brg: item.kd_brg,
             id_kategori: item.id_kategori ?? categories[0]?.id_kategori ?? 1,
@@ -332,8 +337,9 @@ export default function AdminPage() {
 
         await loadData();
         if (!isEdit) {
-            // Langsung masuk ke mode edit agar admin bisa langsung tambah varian warna
+            // Langsung masuk ke mode edit & tab varian agar mudah di HP
             setIsEdit(true);
+            setModalTab("varian");
             setForm((prev) => ({ ...prev, kd_brg: payload.kd_brg }));
             notify("Produk ditambahkan! Silakan lanjut tambah varian warna.", "success");
         } else {
@@ -630,12 +636,12 @@ export default function AdminPage() {
 
     // ─── DASHBOARD UTAMA ──────────────────────────────────────────────────────
     return (
-        <div className="min-h-screen bg-rose-50/50 text-gray-800 pb-12">
+        <div className="min-h-screen bg-rose-50/50 text-gray-800 pb-24 md:pb-12">
             {/* Toast Notification */}
             {toast && (
                 <div
                     role="status"
-                    className={`fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-sm font-medium border animate-fade-in ${toast.type === "error"
+                    className={`fixed bottom-20 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[70] flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-sm font-medium border animate-fade-in ${toast.type === "error"
                         ? "bg-rose-600 text-white border-rose-500"
                         : "bg-gray-900 text-white border-gray-800"
                         }`}
@@ -645,10 +651,10 @@ export default function AdminPage() {
                     ) : (
                         <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                     )}
-                    <span>{toast.msg}</span>
+                    <span className="flex-1">{toast.msg}</span>
                     <button
                         onClick={() => setToast(null)}
-                        className="ml-1 opacity-70 hover:opacity-100"
+                        className="ml-1 opacity-70 hover:opacity-100 p-1"
                         aria-label="Tutup notifikasi"
                     >
                         <X className="w-3.5 h-3.5" />
@@ -706,9 +712,9 @@ export default function AdminPage() {
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-4 py-6 space-y-5">
-                {/* Navigation Tabs + Tombol Tambah */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
+            <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-5">
+                {/* Navigation Tabs + Tombol Tambah (desktop) */}
+                <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
                     <div className="inline-flex bg-white p-1 rounded-2xl border border-pink-100 shadow-sm">
                         <button
                             onClick={() => setTab("produk")}
@@ -751,13 +757,13 @@ export default function AdminPage() {
 
                 {/* ── TAB PRODUK ───────────────────────────────────────────── */}
                 {tab === "produk" && (
-                    <div className="space-y-5">
-                        {/* Kartu Statistik Interaktif (bisa diklik untuk filter) */}
-                        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div className="space-y-4 sm:space-y-5">
+                        {/* Kartu Statistik Interaktif (horizontal scroll di HP, grid 5 di desktop) */}
+                        <div className="flex overflow-x-auto gap-2.5 pb-1 -mx-3 px-3 sm:mx-0 sm:px-0 md:grid md:grid-cols-5 md:gap-3 scrollbar-hide">
                             {[
                                 {
                                     key: "all",
-                                    label: "Total Produk",
+                                    label: "Semua",
                                     value: stats.total,
                                     icon: Package,
                                     iconBg: "bg-pink-100 text-pink-600",
@@ -765,7 +771,7 @@ export default function AdminPage() {
                                 },
                                 {
                                     key: "ready",
-                                    label: "Ready Stock",
+                                    label: "Ready",
                                     value: stats.ready,
                                     icon: CheckCircle2,
                                     iconBg: "bg-emerald-100 text-emerald-600",
@@ -781,7 +787,7 @@ export default function AdminPage() {
                                 },
                                 {
                                     key: "habis",
-                                    label: "Stok Habis",
+                                    label: "Habis",
                                     value: stats.habis,
                                     icon: AlertCircle,
                                     iconBg: "bg-gray-100 text-gray-600",
@@ -789,7 +795,7 @@ export default function AdminPage() {
                                 },
                                 {
                                     key: "promo",
-                                    label: "Sedang Promo",
+                                    label: "Promo",
                                     value: stats.promo,
                                     icon: Tag,
                                     iconBg: "bg-rose-100 text-rose-600",
@@ -803,15 +809,15 @@ export default function AdminPage() {
                                         key={card.key}
                                         type="button"
                                         onClick={() => setFilterStatus(card.key)}
-                                        className={`text-left bg-white rounded-2xl p-4 border shadow-sm transition-all hover:shadow-md flex items-center gap-3 ${active ? `ring-2 ${card.ring}` : "border-pink-100"
+                                        className={`shrink-0 min-w-[120px] md:min-w-0 text-left bg-white rounded-2xl p-3 md:p-4 border shadow-sm transition-all active:scale-[0.98] hover:shadow-md flex items-center gap-2.5 md:gap-3 ${active ? `ring-2 ${card.ring}` : "border-pink-100"
                                             }`}
                                     >
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
-                                            <Icon className="w-5 h-5" />
+                                        <div className={`w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                                            <Icon className="w-4 h-4 md:w-5 md:h-5" />
                                         </div>
                                         <div>
-                                            <p className="text-[11px] font-medium text-gray-500">{card.label}</p>
-                                            <p className="text-xl font-extrabold text-gray-800 leading-tight">{card.value}</p>
+                                            <p className="text-[11px] font-medium text-gray-500 whitespace-nowrap">{card.label}</p>
+                                            <p className="text-lg md:text-xl font-extrabold text-gray-800 leading-tight">{card.value}</p>
                                         </div>
                                     </button>
                                 );
@@ -1119,32 +1125,42 @@ export default function AdminPage() {
                                                         </div>
                                                     </div>
 
-                                                    <div className="mt-auto pt-2 border-t border-pink-50 flex items-center justify-between gap-2">
-                                                        <select
-                                                            value={item.status_stok}
-                                                            onChange={(e) =>
-                                                                handleQuickStatusChange(item.kd_brg, e.target.value)
-                                                            }
-                                                            className={`text-[11px] font-semibold px-2 py-1 rounded-full border cursor-pointer focus:outline-none ${statusInfo.pillClass}`}
-                                                        >
-                                                            <option value="ready">Ready</option>
-                                                            <option value="preorder">PO</option>
-                                                            <option value="habis">Habis</option>
-                                                        </select>
-                                                        <div className="flex items-center gap-1">
-                                                            <button
-                                                                onClick={() => openEdit(item)}
-                                                                className="p-1.5 rounded-lg border border-pink-200 text-pink-600 hover:bg-pink-50 transition"
-                                                                title="Edit Produk"
+                                                    <div className="mt-auto pt-2.5 border-t border-pink-50 space-y-2">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <select
+                                                                value={item.status_stok}
+                                                                onChange={(e) =>
+                                                                    handleQuickStatusChange(item.kd_brg, e.target.value)
+                                                                }
+                                                                className={`flex-1 text-xs font-semibold px-2.5 py-2 rounded-xl border cursor-pointer focus:outline-none min-h-[40px] ${statusInfo.pillClass}`}
                                                             >
-                                                                <Edit3 className="w-3.5 h-3.5" />
-                                                            </button>
+                                                                <option value="ready">Ready Stock</option>
+                                                                <option value="preorder">Pre-Order</option>
+                                                                <option value="habis">Habis</option>
+                                                            </select>
                                                             <button
                                                                 onClick={() => confirmDeleteProduct(item)}
-                                                                className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
+                                                                className="p-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 active:scale-95 transition min-h-[40px] min-w-[40px] flex items-center justify-center"
                                                                 title="Hapus Produk"
+                                                                aria-label={`Hapus ${item.nama_brg}`}
                                                             >
-                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <button
+                                                                onClick={() => openEdit(item, "detail")}
+                                                                className="flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl bg-pink-600 hover:bg-pink-700 active:scale-[0.98] text-white shadow-sm transition min-h-[42px]"
+                                                            >
+                                                                <Edit3 className="w-3.5 h-3.5" />
+                                                                Edit Produk
+                                                            </button>
+                                                            <button
+                                                                onClick={() => openEdit(item, "varian")}
+                                                                className="flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl border border-pink-200 bg-pink-50/70 hover:bg-pink-100 active:scale-[0.98] text-pink-700 transition min-h-[42px]"
+                                                            >
+                                                                <Palette className="w-3.5 h-3.5" />
+                                                                Warna ({itemVariants.length})
                                                             </button>
                                                         </div>
                                                     </div>
@@ -1291,34 +1307,101 @@ export default function AdminPage() {
                 )}
             </main>
 
-            {/* ── MODAL TAMBAH / EDIT PRODUK ───────────────────────────────── */}
+            {/* ── BOTTOM NAV MOBILE (KHUSUS HP) ────────────────────────────── */}
+            <nav
+                aria-label="Navigasi Mobile Admin"
+                className="fixed bottom-0 inset-x-0 z-30 md:hidden bg-white/95 backdrop-blur border-t border-pink-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            >
+                <div className="grid grid-cols-3 items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setTab("produk")}
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition ${tab === "produk" ? "text-pink-600 bg-pink-50" : "text-gray-500"}`}
+                    >
+                        <Package className="w-5 h-5 mb-0.5" />
+                        Produk
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={openAdd}
+                        className="flex flex-col items-center justify-center -mt-4 bg-pink-600 hover:bg-pink-700 active:scale-95 text-white rounded-2xl py-2.5 shadow-lg shadow-pink-300/60 transition"
+                    >
+                        <Plus className="w-5 h-5" />
+                        <span className="text-[10px] font-bold leading-none mt-0.5">Tambah</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setTab("toko")}
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition ${tab === "toko" ? "text-pink-600 bg-pink-50" : "text-gray-500"}`}
+                    >
+                        <Store className="w-5 h-5 mb-0.5" />
+                        Toko
+                    </button>
+                </div>
+            </nav>
+
+            {/* ── MODAL TAMBAH / EDIT PRODUK (BOTTOM SHEET DI HP) ─────────── */}
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-                    <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl border border-pink-100">
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+                    <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-2xl h-[92dvh] sm:h-auto sm:max-h-[92vh] flex flex-col shadow-2xl border border-pink-100 overflow-hidden">
                         {/* Sticky Modal Header */}
-                        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur px-6 py-4 border-b border-pink-100 flex items-center justify-between">
-                            <div>
-                                <h2 className="font-extrabold text-lg text-gray-800">
-                                    {isEdit ? `Edit Produk ${form.kd_brg}` : "Tambah Produk Baru"}
-                                </h2>
-                                <p className="text-xs text-gray-500">
-                                    {isEdit
-                                        ? "Perbarui detail produk dan kelola varian warna di bawah."
-                                        : "Setelah disimpan, kamu bisa langsung menambahkan varian warna."}
-                                </p>
+                        <div className="shrink-0 bg-white px-4 sm:px-6 pt-2.5 sm:pt-4 pb-3 border-b border-pink-100">
+                            {/* Handle bar mobile */}
+                            <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-2.5 sm:hidden" />
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <h2 className="font-extrabold text-base sm:text-lg text-gray-800 truncate">
+                                        {isEdit ? `Edit ${form.nama_brg || form.kd_brg}` : "Tambah Produk Baru"}
+                                    </h2>
+                                    <p className="text-[11px] sm:text-xs text-gray-500 truncate">
+                                        {isEdit
+                                            ? `Kode: ${form.kd_brg} · Kelola detail & varian warna`
+                                            : "Setelah disimpan, lanjut tambah varian warna."}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowModal(false)}
+                                    className="p-2.5 rounded-full text-gray-500 hover:text-pink-600 bg-gray-50 hover:bg-pink-50 transition shrink-0"
+                                    aria-label="Tutup modal"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowModal(false)}
-                                className="p-2 rounded-full text-gray-400 hover:text-pink-600 hover:bg-pink-50 transition"
-                                aria-label="Tutup modal"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
+
+                            {/* Tab switcher di dalam modal saat edit */}
+                            {isEdit && (
+                                <div className="grid grid-cols-2 gap-1.5 bg-rose-50 p-1 rounded-xl mt-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalTab("detail")}
+                                        className={`py-2 px-3 rounded-lg text-xs font-bold transition ${modalTab === "detail"
+                                            ? "bg-white text-pink-600 shadow-sm"
+                                            : "text-gray-500 hover:text-pink-600"
+                                            }`}
+                                    >
+                                        Detail Produk
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalTab("varian")}
+                                        className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${modalTab === "varian"
+                                            ? "bg-white text-pink-600 shadow-sm"
+                                            : "text-gray-500 hover:text-pink-600"
+                                            }`}
+                                    >
+                                        <Palette className="w-3.5 h-3.5" />
+                                        Varian Warna ({currentVariants.length})
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        <div className="p-6 space-y-6">
-                            <form onSubmit={handleSaveProduct} className="space-y-4">
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+                            {(!isEdit || modalTab === "detail") && (
+                            <form id="product-edit-form" onSubmit={handleSaveProduct} className="space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                     <div>
                                         <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1509,40 +1592,25 @@ export default function AdminPage() {
                                     </div>
                                 </div>
 
-                                {/* Footer Buttons */}
-                                <div className="flex items-center justify-between gap-2 pt-3 border-t border-pink-100">
-                                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 cursor-pointer select-none">
-                                        <input
-                                            type="checkbox"
-                                            checked={form.is_aktif !== false}
-                                            onChange={(e) => setForm({ ...form, is_aktif: e.target.checked })}
-                                            className="rounded border-pink-300 text-pink-600 focus:ring-pink-400"
-                                        />
-                                        Tampilkan di Katalog
-                                    </label>
-                                    <div className="flex gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowModal(false)}
-                                            className="px-4 py-2 text-sm font-semibold rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition"
-                                        >
-                                            Tutup
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            disabled={saving || uploading}
-                                            className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-bold rounded-xl bg-pink-600 hover:bg-pink-700 text-white shadow-md disabled:opacity-60 transition"
-                                        >
-                                            {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                                            <span>{saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan & Lanjut"}</span>
-                                        </button>
+                                {/* Visibility toggle */}
+                                <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50/50 border border-pink-100 cursor-pointer select-none">
+                                    <div>
+                                        <p className="text-xs font-bold text-gray-700">Tampilkan di Katalog</p>
+                                        <p className="text-[11px] text-gray-500">Jika dimatikan, produk disembunyikan dari pembeli.</p>
                                     </div>
-                                </div>
+                                    <input
+                                        type="checkbox"
+                                        checked={form.is_aktif !== false}
+                                        onChange={(e) => setForm({ ...form, is_aktif: e.target.checked })}
+                                        className="w-5 h-5 rounded border-pink-300 text-pink-600 focus:ring-pink-400"
+                                    />
+                                </label>
                             </form>
+                            )}
 
                             {/* ── MANAJER VARIAN WARNA ── */}
-                            {isEdit && (
-                                <div className="border-t border-pink-100 pt-5 space-y-3">
+                            {isEdit && modalTab === "varian" && (
+                                <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <h3 className="flex items-center gap-2 font-bold text-sm text-gray-800">
                                             <Palette className="w-4 h-4 text-pink-500" />
@@ -1680,7 +1748,7 @@ export default function AdminPage() {
                                                 onChange={(e) =>
                                                     setNewVariant({ ...newVariant, nama_warna: e.target.value })
                                                 }
-                                                className="sm:col-span-6 border border-pink-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pink-400"
+                                                className="sm:col-span-6 border border-pink-200 rounded-xl px-3 py-2.5 text-sm sm:text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pink-400"
                                             />
                                             <input
                                                 type="number"
@@ -1690,18 +1758,40 @@ export default function AdminPage() {
                                                 onChange={(e) =>
                                                     setNewVariant({ ...newVariant, stok: e.target.value })
                                                 }
-                                                className="sm:col-span-3 border border-pink-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pink-400"
+                                                className="sm:col-span-3 border border-pink-200 rounded-xl px-3 py-2.5 text-sm sm:text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pink-400"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={handleAddVariant}
-                                                className="sm:col-span-3 bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition"
+                                                className="sm:col-span-3 bg-pink-600 hover:bg-pink-700 active:scale-[0.98] text-white text-sm sm:text-xs font-bold px-3 py-2.5 rounded-xl shadow-sm transition min-h-[42px]"
                                             >
                                                 + Tambah
                                             </button>
                                         </div>
                                     </div>
                                 </div>
+                            )}
+                        </div>
+
+                        {/* Sticky Modal Footer */}
+                        <div className="shrink-0 bg-white border-t border-pink-100 px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setShowModal(false)}
+                                className="flex-1 sm:flex-none px-4 py-3 sm:py-2.5 text-sm font-semibold rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 transition min-h-[44px]"
+                            >
+                                Tutup
+                            </button>
+                            {(!isEdit || modalTab === "detail") && (
+                                <button
+                                    type="submit"
+                                    form="product-edit-form"
+                                    disabled={saving || uploading}
+                                    className="flex-[2] sm:flex-none sm:ml-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 text-sm font-bold rounded-xl bg-pink-600 hover:bg-pink-700 active:scale-[0.98] text-white shadow-md disabled:opacity-60 transition min-h-[44px]"
+                                >
+                                    {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                                    <span>{saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan & Lanjut"}</span>
+                                </button>
                             )}
                         </div>
                     </div>
